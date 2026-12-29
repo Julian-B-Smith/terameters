@@ -1,0 +1,39 @@
+// __NAME__ — describe what it shows in one line.
+#include "MeterContract.h"
+#include "DspHelpers.h"   // HistoryBuffer, SpectrumAnalyser, mid/side, log-freq helpers
+#include "Theme.h"        // colours + font
+
+namespace tera
+{
+
+class __CLASS__ : public Meter
+{
+public:
+    // Called after construction and whenever the sample rate changes.
+    void prepare (double sr) override { sampleRate = sr; }
+
+    // Every new stereo sample since the last UI tick (~60 Hz). May be 0 or large.
+    void consume (const AudioView& a) override
+    {
+        for (int i = 0; i < a.numSamples; ++i)
+            level = juce::jmax (std::abs (mid (a.left[i], a.right[i])), level * 0.9995f);
+    }
+
+    // Draw into r. The pane background and title are already drawn.
+    void paint (juce::Graphics& g, juce::Rectangle<float> r) override
+    {
+        g.setColour (theme::accent);
+        g.fillRect (r.withTop (r.getBottom() - r.getHeight() * juce::jlimit (0.0f, 1.0f, level)));
+    }
+
+    // Double-click on the pane.
+    void reset() override { level = 0.0f; }
+
+private:
+    double sampleRate = 48000.0;
+    float level = 0.0f;
+};
+
+} // namespace tera
+
+TERA_REGISTER_METER (tera::__CLASS__, "__ID__", "__NAME__", 320, 200)
